@@ -1,0 +1,53 @@
+name: Build Windows EXE (Manual)
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version"
+        required: false
+        default: "modded"
+
+permissions:
+  contents: read
+
+jobs:
+  windows-exe:
+    name: Build Windows EXE
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Setup Python 3.14
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.14"
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+
+      - name: Install deps
+        shell: pwsh
+        run: |
+          pip install -r backend/requirements.txt -r backend/requirements-dev.txt pyinstaller
+          pip install "asyncua>=2.0.1,<3"
+          npm install -g esbuild
+
+      - name: Set version
+        shell: pwsh
+        run: "NEXTHMI_VERSION=$(${{ inputs.version }})" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+
+      - name: Build
+        shell: pwsh
+        run: .\build\build-binary.ps1 -Version "$env:NEXTHMI_VERSION"
+
+      - name: Upload artifact (90 days)
+        uses: actions/upload-artifact@v7
+        with:
+          name: nexthmi-windows-x64-exe
+          path: dist\nexthmi-community-windows-x64-*.zip
+          if-no-files-found: error
+          retention-days: 90
