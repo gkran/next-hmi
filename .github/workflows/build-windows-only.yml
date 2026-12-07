@@ -38,7 +38,10 @@ jobs:
 
       - name: Set version
         shell: pwsh
-        run: "NEXTHMI_VERSION=$(${{ inputs.version }})" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+        run: |
+          "NEXTHMI_VERSION=$env:INPUT_VERSION" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
 
       - name: Build
         shell: pwsh
